@@ -14,7 +14,7 @@ class SignupForm extends StatelessWidget with ValidationMixin {
   @override
   Widget build(BuildContext context) {
     return Form(
-      key: controller.formKey,
+      key: controller.signupFormKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -55,17 +55,46 @@ class SignupForm extends StatelessWidget with ValidationMixin {
           ),
           SizedBox(height: 16.h),
           const Text(
-            'Email address *',
+            'Phone Number *',
+            style: TextStyle(fontSize: 14, color: AppColors.greyDark),
+          ),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: controller.phoneController,
+            validator: validatePhone,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.white,
+              hintText: 'e.g. 01XXXXXXXXX',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4.r),
+                borderSide: const BorderSide(color: AppColors.grey),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4.r),
+                borderSide: const BorderSide(color: AppColors.primary),
+              ),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12.w,
+                vertical: 12.h,
+              ),
+            ),
+          ),
+          SizedBox(height: 16.h),
+          const Text(
+            'Email address (Optional)',
             style: TextStyle(fontSize: 14, color: AppColors.greyDark),
           ),
           SizedBox(height: 6.h),
           TextFormField(
             controller: controller.emailController,
-            validator: validateEmail,
+            validator: validateOptionalEmail,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.white,
+              hintText: 'e.g. john@example.com',
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(4.r),
                 borderSide: const BorderSide(color: AppColors.grey),

@@ -25,7 +25,7 @@ class OtpForm extends StatelessWidget {
         ),
         SizedBox(height: 8.h),
         const Text(
-          'Enter the verification OTP code sent to your email to complete registration.',
+          'Enter the verification OTP code sent to your phone number to complete registration.',
           style: TextStyle(
             fontSize: 14,
             color: AppColors.greyDark,

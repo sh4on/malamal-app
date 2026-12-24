@@ -39,14 +39,16 @@ class CategoriesScreen extends GetView<CategoriesController> {
 
         // loading state
         if (statusVal.isLoading) {
-          return const LoadingStateWidget(loadingMessage: 'Loading categories...');
+          return const LoadingStateWidget(
+            loadingMessage: 'Loading categories...',
+          );
         }
 
         // error state with retry
         if (statusVal.isError) {
           return ErrorStateWidget(
             errorMessage: statusVal.errorMessage ?? AppStrings.errorRetry,
-            onRetry: controller.syncFromHomeController,
+            onRetry: controller.fetchCategories,
           );
         }
 
@@ -55,23 +57,30 @@ class CategoriesScreen extends GetView<CategoriesController> {
           return const Center(
             child: Text(
               'No categories found.',
-              style: TextStyle(color: AppColors.grey, fontSize: AppDimensions.fontMD),
+              style: TextStyle(
+                color: AppColors.grey,
+                fontSize: AppDimensions.fontMD,
+              ),
             ),
           );
         }
 
         // expandable category list — each tile extracted to category_list_tile_widget.dart
-        return ListView.builder(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppDimensions.spaceLG.w,
-            vertical: AppDimensions.spaceSM.h,
+        return RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: controller.fetchCategories,
+          child: ListView.builder(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppDimensions.spaceLG.w,
+              vertical: AppDimensions.spaceSM.h,
+            ),
+            itemCount: controller.categories.length,
+            itemBuilder: (context, index) {
+              return CategoryListTileWidget(
+                category: controller.categories[index],
+              );
+            },
           ),
-          itemCount: controller.categories.length,
-          itemBuilder: (context, index) {
-            return CategoryListTileWidget(
-              category: controller.categories[index],
-            );
-          },
         );
       }),
     );
