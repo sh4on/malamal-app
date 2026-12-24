@@ -29,7 +29,7 @@ class ForgotPasswordOtpForm extends StatelessWidget {
         ),
         SizedBox(height: 8.h),
         const Text(
-          'Enter the password recovery OTP code sent to your email address.',
+          'Enter the password recovery OTP code sent to your phone number.',
           style: TextStyle(
             fontSize: 14,
             color: AppColors.greyDark,

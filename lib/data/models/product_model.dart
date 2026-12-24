@@ -38,7 +38,9 @@ class ProductModel {
       description: json['description'],
       imageUrl: (json['images'] != null && (json['images'] as List).isNotEmpty)
           ? json['images'][0]
-          : json['imageUrl'] ?? json['image'] ?? 'https://picsum.photos/200',
+          : json['imageUrl'] ??
+                json['image'] ??
+                'https://malamal.com.bd/_next/image?url=%2Ficon.png&w=256&q=75',
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       oldPrice: (json['oldPrice'] as num?)?.toDouble(),
       rating: (json['rating'] as num?)?.toDouble() ?? 0.0,

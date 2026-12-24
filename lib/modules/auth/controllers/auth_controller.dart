@@ -10,6 +10,7 @@ class AuthController extends GetxController {
   final NetworkService _networkService = NetworkService.instance;
 
   // controller form text fields
+  final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController nameController = TextEditingController();
@@ -27,8 +28,11 @@ class AuthController extends GetxController {
   final RxBool isLoading = false.obs;
   final Rx<RxStatus> status = Rx<RxStatus>(RxStatus.success());
 
-  // validation state
-  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+  // validation state (dedicated keys per form to avoid GlobalKey collisions)
+  final GlobalKey<FormState> loginFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> signupFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> forgotPasswordFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> resetPasswordFormKey = GlobalKey<FormState>();
 
   // remember me checkbox state
   final RxBool rememberMe = true.obs;
@@ -46,7 +50,7 @@ class AuthController extends GetxController {
       final bool remember = prefs.getBool('remember_me') ?? true;
       rememberMe.value = remember;
       if (remember) {
-        emailController.text = prefs.getString('email') ?? '';
+        phoneController.text = prefs.getString('phone') ?? '';
         passwordController.text = prefs.getString('password') ?? '';
       }
     } catch (_) {}
@@ -56,15 +60,21 @@ class AuthController extends GetxController {
   void switchForm(int index) {
     activeForm.value = index;
     // clear input fields on form switch
+    phoneController.clear();
     emailController.clear();
     passwordController.clear();
     nameController.clear();
     otpController.clear();
+    newPasswordController.clear();
   }
 
   /// login request trigger
   Future<void> submitLogin() async {
-    if (!formKey.currentState!.validate()) return;
+    if (!loginFormKey.currentState!.validate()) return;
+
+    final String phone = phoneController.text.trim();
+    final String password = passwordController.text;
+    final bool remember = rememberMe.value;
 
     isLoading.value = true;
     status.value = RxStatus.loading();
@@ -72,8 +82,8 @@ class AuthController extends GetxController {
     final result = await _networkService.post(
       '/user/signin',
       data: {
-        'email': emailController.text.trim(),
-        'password': passwordController.text,
+        'identifier': phone,
+        'password': password,
       },
     );
 
@@ -93,11 +103,12 @@ class AuthController extends GetxController {
           if (token != null) {
             prefs.setString('token', token);
           }
-          if (rememberMe.value) {
-            prefs.setString('email', emailController.text.trim());
-            prefs.setString('password', passwordController.text);
+          if (remember) {
+            prefs.setString('phone', phone);
+            prefs.setString('password', password);
             prefs.setBool('remember_me', true);
           } else {
+            prefs.remove('phone');
             prefs.remove('email');
             prefs.remove('password');
             prefs.setBool('remember_me', false);
@@ -129,18 +140,24 @@ class AuthController extends GetxController {
 
   /// register request trigger
   Future<void> submitRegister() async {
-    if (!formKey.currentState!.validate()) return;
+    if (!signupFormKey.currentState!.validate()) return;
 
     isLoading.value = true;
     status.value = RxStatus.loading();
 
+    final Map<String, dynamic> payload = {
+      'name': nameController.text.trim(),
+      'phone': phoneController.text.trim(),
+      'password': passwordController.text,
+    };
+    final String email = emailController.text.trim();
+    if (email.isNotEmpty) {
+      payload['email'] = email;
+    }
+
     final result = await _networkService.post(
       '/user/signup',
-      data: {
-        'name': nameController.text.trim(),
-        'email': emailController.text.trim(),
-        'password': passwordController.text,
-      },
+      data: payload,
     );
 
     isLoading.value = false;
@@ -148,11 +165,12 @@ class AuthController extends GetxController {
       status.value = RxStatus.success();
       Get.snackbar(
         'Success',
-        'OTP code sent to your email!',
+        result.message ?? 'OTP code sent to your phone number!',
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
-      // switch to OTP verification form layout
+      otpController.clear();
+      // switch to OTP verification form layout (keep phoneController for OTP APIs)
       activeForm.value = 3;
     } else {
       status.value = RxStatus.error(result.message);
@@ -167,7 +185,25 @@ class AuthController extends GetxController {
 
   /// verify signup registration OTP code
   Future<void> verifySignupOtp() async {
-    if (otpController.text.isEmpty) return;
+    if (otpController.text.trim().isEmpty) {
+      Get.snackbar(
+        'Error',
+        'OTP code is required.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    if (phoneController.text.trim().isEmpty) {
+      Get.snackbar(
+        'Error',
+        'Phone number is missing.',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return;
+    }
 
     isLoading.value = true;
     status.value = RxStatus.loading();
@@ -175,7 +211,7 @@ class AuthController extends GetxController {
     final result = await _networkService.post(
       '/user/verify-signup-otp',
       data: {
-        'userEmail': emailController.text.trim(),
+        'identifier': phoneController.text.trim(),
         'otp': otpController.text.trim(),
       },
     );
@@ -204,10 +240,10 @@ class AuthController extends GetxController {
 
   /// resend signup verification OTP code
   Future<void> resendSignupOtp() async {
-    if (emailController.text.isEmpty) {
+    if (phoneController.text.trim().isEmpty) {
       Get.snackbar(
         'Error',
-        'Email address is missing.',
+        'Phone number is missing.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
@@ -219,7 +255,7 @@ class AuthController extends GetxController {
 
     final result = await _networkService.post(
       '/user/send-signup-otp-again',
-      data: {'userEmail': emailController.text.trim()},
+      data: {'identifier': phoneController.text.trim()},
     );
 
     isLoading.value = false;
@@ -244,24 +280,26 @@ class AuthController extends GetxController {
 
   /// request password recovery OTP
   Future<void> submitForgotPassword() async {
-    if (emailController.text.isEmpty) return;
+    if (!forgotPasswordFormKey.currentState!.validate()) return;
 
     isLoading.value = true;
     status.value = RxStatus.loading();
 
     final result = await _networkService.post(
       '/user/forgot-password',
-      data: {'email': emailController.text.trim()},
+      data: {'identifier': phoneController.text.trim()},
     );
 
     isLoading.value = false;
     if (result.isSuccess) {
       status.value = RxStatus.success();
       // token returned in response data mapping
-      forgotToken.value = result.data?['data']?['token'] ?? '';
+      forgotToken.value =
+          result.data?['data']?['token'] ?? result.data?['token'] ?? '';
+      otpController.clear();
       Get.snackbar(
         'Success',
-        'Password recovery token sent to your email!',
+        result.message ?? 'Password recovery OTP sent to your phone number!',
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
@@ -352,7 +390,9 @@ class AuthController extends GetxController {
     if (result.isSuccess) {
       status.value = RxStatus.success();
       resetPasswordToken.value =
-          result.data?['data']?['resetPasswordToken'] ?? '';
+          result.data?['data']?['resetPasswordToken'] ??
+          result.data?['resetPasswordToken'] ??
+          '';
       Get.snackbar(
         'Success',
         'OTP verified successfully! Please enter your new password.',
@@ -360,6 +400,7 @@ class AuthController extends GetxController {
         colorText: Colors.white,
       );
       otpController.clear();
+      newPasswordController.clear();
       // transition to Reset Password Screen (State 5)
       activeForm.value = 5;
     } else {
@@ -375,15 +416,7 @@ class AuthController extends GetxController {
 
   /// reset password using verified recovery token
   Future<void> submitResetPassword() async {
-    if (newPasswordController.text.isEmpty) {
-      Get.snackbar(
-        'Error',
-        'New password is required.',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return;
-    }
+    if (!resetPasswordFormKey.currentState!.validate()) return;
 
     if (resetPasswordToken.value.isEmpty) {
       Get.snackbar(
@@ -433,6 +466,7 @@ class AuthController extends GetxController {
 
   @override
   void onClose() {
+    phoneController.dispose();
     emailController.dispose();
     passwordController.dispose();
     nameController.dispose();

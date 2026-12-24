@@ -7,4 +7,6 @@ class AppApi {
   static const String heroHome = '$baseUrl/hero/home';
   // product details screen api endpoints
   static const String productDetails = '$baseUrl/product/products'; // /slug
+  // all categories screen api endpoint
+  static const String categories = '$baseUrl/category/categories';
 }

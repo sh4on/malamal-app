@@ -73,6 +73,7 @@ flutter:
   assets:
     - assets/logo.webp
     - assets/loader.json
+    - assets/malamal_only_icon.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
